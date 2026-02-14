@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Surprise For You</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+        :root {
+            --primary-color: #ff4d6d;
+            --bg-gradient: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            --card-back: #3b3b58;
+            --text-color: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated Stars Background */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Container styles */
+        .container {
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* --- SCREEN 1: GAME --- */
+        #game-screen h1 {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+
+        #game-screen p {
+            font-size: 0.9rem;
+            color: #ccc;
+            margin-bottom: 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            perspective: 1000px;
+        }
+
+        .card {
+            background-color: transparent;
+            height: 80px;
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .card-front {
+            background-color: var(--card-back);
+        }
+
+        .card-back {
+            background-color: #fff;
+            transform: rotateY(180deg);
+        }
+
+        /* --- SCREEN 2: SURPRISE MODAL --- */
+        .hidden {
+            display: none !important;
+        }
+
+        .fade-in {
+            animation: fadeIn 1s forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #gift-screen {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .gift-icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-20px);}
+            60% {transform: translateY(-10px);}
+        }
+
+        .btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        /* --- SCREEN 3: LETTER & MUSIC --- */
+        #letter-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 90vh; /* Full height for scrolling */
+        }
+
+        /* Updated to handle video sticker */
+        .sticker {
+            width: 150px;
+            height: 150px; /* Fixed height to keep it square-ish */
+            object-fit: cover; /* Ensures video fills the box */
+            margin-bottom: 10px;
+            border-radius: 10px;
+        }
+
+        .music-player {
+            background: rgba(0, 0, 0, 0.3);
+            width: 100%;
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .album-art {
+            width: 50px;
+            height: 50px;
+            background: #333;
+            border-radius: 50%;
+            /* Placeholder for Album Art */
+            background-image: url('https://i.scdn.co/image/ab67616d0000b273c5663e52bb337cc355df7eb9'); 
+            background-size: cover;
+            animation: spin 4s linear infinite;
+            animation-play-state: paused; /* Starts paused */
+        }
+        
+        .album-art.playing {
+            animation-play-state: running;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .song-info {
+            text-align: left;
+            flex-grow: 1;
+        }
+
+        .song-title {
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .artist {
+            font-size: 0.75rem;
+            color: #bbb;
+        }
+
+        .letter-content {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: left;
+            overflow-y: auto;
+            max-height: 60vh;
+            line-height: 1.6;
+            font-size: 0.95rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Custom Scrollbar */
+        .letter-content::-webkit-scrollbar {
+            width: 5px;
+        }
+        .letter-content::-webkit-scrollbar-thumb {
+            background: #888; 
+            border-radius: 10px;
+        }
+
+        .highlight {
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="starsCanvas" class="stars"></canvas>
+
+    <div class="container">
+        
+        <div id="game-screen">
+            <h1>A Little Game for You 🎁</h1>
+            <p>Match 2 cards to find all pairs! 🥳</p>
+            <div class="grid" id="grid">
+                </div>
+        </div>
+
+        <div id="gift-screen" class="hidden">
+            <div class="gift-icon">🎁</div>
+            <h2>A Surprise for You 🎉</h2>
+            <p style="margin-top: 10px; color: #ddd;">Close your eyes, make a wish, and open your gift! 🥳</p>
+            <button class="btn" onclick="openGift()">Open Gift 🎁</button>
+        </div>
+
+        <div id="letter-screen" class="hidden">
+            <video 
+                src="https://github.com/nochiee19/valentines-pic/raw/refs/heads/main/images.mp4" 
+                class="sticker" 
+                autoplay 
+                loop 
+                muted 
+                playsinline>
+            </video>
+            
+            <div class="music-player">
+                <div class="album-art" id="album-art"></div>
+                <div class="song-info">
+                    <div class="song-title">Blue</div>
+                    <div class="artist">Yung Kai</div>
+                    <div style="font-size: 0.7rem; color: var(--primary-color);">Now Playing... ♫</div>
+                </div>
+            </div>
+
+            <div class="letter-content">
+                <h3 style="text-align: center; margin-bottom: 15px;">Happy Valentine's Day my baby wifeyy koo nayann poo 🥺💖🌹 </h3>
+                <p>To my baby wifeyy koo nayann poo 🥺💖🌹</p>
+                <br>
+                <p>Let's celebrate this day of love together 🥰. I hope our love continues to grow every day and that every step we take together brings us closer to the happiness we deserve 🥺💖.</p>
+                <br>
+                <p>On this Valentine's Day, I wish for us to grow even closer, to understand each other more deeply, and to strengthen the trust we share. Whatever dreams we have for our future, I hope they come true one by one in the most beautiful way possible ✨.</p>
+                <br>
+                <p>Keep being the amazing person you are, and never be afraid to chase your dreams. I'll always be here to support you and love you forever 🥰🫶.</p>
+                <br>
+                <p>With all my heart, <span class="highlight">Happy Valentine's Day my baby wifeyy koo nayann poo 🥺💖🌹</span> </p>
+            </div>
+        </div>
+
+    </div>
+
+    <audio id="bg-music" loop>
+        <source src="https://github.com/nochiee19/valentines-pic/raw/refs/heads/main/blue%20yung%20kai%20ringtone%20new%20%F0%9F%92%9E%E2%9C%A8.mp3" type="audio/mp3">
+        Your browser does not support the audio element.
+    </audio>
+
+    <script>
+        // --- STAR BACKGROUND CONFIG ---
+        const canvas = document.getElementById('starsCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const stars = [];
+        for(let i=0; i<100; i++) {
+            stars.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                radius: Math.random() * 2,
+                alpha: Math.random(),
+                speed: Math.random() * 0.05
+            });
+        }
+
+        function animateStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            stars.forEach(star => {
+                ctx.fillStyle = `rgba(255, 255, 255, ${star.alpha})`;
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.fill();
+                star.alpha += star.speed;
+                if(star.alpha > 1 || star.alpha < 0) star.speed *= -1;
+            });
+            requestAnimationFrame(animateStars);
+        }
+        animateStars();
+
+        // --- GAME LOGIC ---
+        const icons = ['😍', '❤️', '✨', '🌹', '🎁', '🍭', '💖', '🧸'];
+        const cards = [...icons, ...icons];
+        
+        cards.sort(() => 0.5 - Math.random());
+
+        const grid = document.getElementById('grid');
+        let flippedCards = [];
+        let matchedPairs = 0;
+        const totalPairs = icons.length;
+
+        cards.forEach((icon) => {
+            const card = document.createElement('div');
+            card.classList.add('card');
+            
+            card.innerHTML = `
+                <div class="card-face card-front"></div>
+                <div class="card-face card-back">${icon}</div>
+            `;
+
+            card.addEventListener('click', () => {
+                if (card.classList.contains('flipped') || flippedCards.length === 2) return;
+
+                card.classList.add('flipped');
+                flippedCards.push(card);
+
+                if (flippedCards.length === 2) {
+                    checkForMatch();
+                }
+            });
+
+            grid.appendChild(card);
+        });
+
+        function checkForMatch() {
+            const [card1, card2] = flippedCards;
+            const icon1 = card1.querySelector('.card-back').textContent;
+            const icon2 = card2.querySelector('.card-back').textContent;
+
+            if (icon1 === icon2) {
+                matchedPairs++;
+                flippedCards = [];
+                if (matchedPairs === totalPairs) {
+                    setTimeout(showGiftScreen, 1000);
+                }
+            } else {
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    flippedCards = [];
+                }, 1000);
+            }
+        }
+
+        // --- TRANSITIONS & MUSIC ---
+        function showGiftScreen() {
+            document.getElementById('game-screen').classList.add('hidden');
+            const giftScreen = document.getElementById('gift-screen');
+            giftScreen.classList.remove('hidden');
+            giftScreen.classList.add('fade-in');
+        }
+
+        function openGift() {
+            document.getElementById('gift-screen').classList.add('hidden');
+            const letterScreen = document.getElementById('letter-screen');
+            letterScreen.classList.remove('hidden');
+            letterScreen.classList.add('fade-in');
+            
+            // Play Music
+            const audio = document.getElementById('bg-music');
+            const albumArt = document.getElementById('album-art');
+            
+            audio.play().then(() => {
+                albumArt.classList.add('playing');
+            }).catch(error => {
+                console.log("Audio play failed: ", error);
+                alert("Tap the screen to play music!");
+            });
+        }
+    </script>
+</body>
+</html>
